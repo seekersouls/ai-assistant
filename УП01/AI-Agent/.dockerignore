@@ -1,0 +1,14 @@
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.git/
+__pycache__/
+*.pyc
+*.log
+chat_history.txt
+last_answer.txt
+last_prompt.txt
+*.pem
+*.key
