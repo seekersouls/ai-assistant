@@ -1,10 +1,13 @@
 import os
 from dotenv import load_dotenv
 from gigachat import GigaChat
-from prompts import SYSTEM_PROMPT
-from gigachat.models import (
-    ChatCompletionRequest, ChatMessage, ChatModelOptions,
-) 
+import logging
+from tools import run_agent
+
+logging.basicConfig(
+    filename="agent.log", 
+    level=logging.INFO
+    )
 
 load_dotenv()
 key = os.getenv("GIGACHAT_CREDENTIALS")
@@ -68,26 +71,7 @@ print("Сформированный запрос:")
 print(user_prompt)
 
 
-request = ChatCompletionRequest(
-        model="GigaChat-2",
-        messages=[
-            ChatMessage(
-                role="system",
-                content=SYSTEM_PROMPT,
-            ),
-            ChatMessage(
-                role="user",
-                content=user_prompt,
-            )
-        ],
-        model_options=ChatModelOptions(
-            temperature=0.2,
-            max_tokens=400,
-        )
-)
-
 print("Отправляем запрос...")
-
 
 with GigaChat(
     credentials=key,
@@ -96,9 +80,26 @@ with GigaChat(
     ca_bundle_file="certs/russian_trusted_root_ca_pem.crt",
     timeout=60,
 ) as client:
-    responce = client.chat.create(request)
 
-answer = responce.messages[0].content[0].text
+    try:
+        tool, answer, sources = run_agent(client, user_prompt)
+
+        print("Инструмент:", tool)
+        print("Найденные источники:", sources)
+
+        logging.info("Успех: %s", tool)
+
+    except Exception as error:
+        import traceback
+        logging.exception("Произошла ошибка")
+
+        print("\nПОДРОБНОСТИ ОШИБКИ:")
+
+        print(repr(error))
+
+        traceback.print_exc()
+
+        raise SystemExit(1)
 
 with open("last_prompt.txt", "w", encoding="utf-8") as file:
     file.write(user_prompt)
